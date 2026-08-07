@@ -1,0 +1,75 @@
+[
+  {
+    "id": "wc-create-product",
+    "name": "create_product",
+    "request": {
+      "method": "POST",
+      "urlPathPattern": "/wc/v3/products"
+    },
+    "response": {
+      "status": 201,
+      "headers": { "content-type": "application/json" },
+      "jsonBody": {
+        "id": 9001,
+        "name": "{{jsonPath request.body '$.name'}}",
+        "permalink": "http://omrantoys.store/product/9001",
+        "regular_price": "{{jsonPath request.body '$.regular_price'}}",
+        "status": "publish"
+      }
+    }
+  },
+  {
+    "id": "wc-get-product-by-idempotency",
+    "name": "get_product_by_idempotency_key",
+    "request": {
+      "method": "GET",
+      "urlPathPattern": "/wc/v3/products",
+      "queryParameters": { "search": { "matches": ".*" } }
+    },
+    "response": {
+      "status": 200,
+      "headers": { "content-type": "application/json" },
+      "jsonBody": { "data": [] }
+    }
+  },
+  {
+    "id": "wc-update-product",
+    "name": "update_product",
+    "request": {
+      "method": "PUT",
+      "urlPathPattern": "/wc/v3/products/[0-9]+"
+    },
+    "response": {
+      "status": 200,
+      "headers": { "content-type": "application/json" },
+      "jsonBody": { "id": 9001, "status": "publish" }
+    }
+  },
+  {
+    "id": "wc-upload-media",
+    "name": "upload_media",
+    "request": { "method": "POST", "urlPathPattern": "/wp/v2/media" },
+    "response": {
+      "status": 201,
+      "headers": { "content-type": "application/json" },
+      "jsonBody": { "id": 7001, "source_url": "http://omrantoys.store/wp-content/uploads/2026/08/product.webp" }
+    }
+  },
+  {
+    "id": "wc-categories",
+    "name": "list_categories",
+    "request": { "method": "GET", "urlPathPattern": "/wc/v3/products/categories" },
+    "response": {
+      "status": 200,
+      "headers": { "content-type": "application/json" },
+      "jsonBody": {
+        "data": [
+          { "id": 15, "name": "Toys", "parent": 0 },
+          { "id": 22, "name": "Educational Toys", "parent": 15 },
+          { "id": 31, "name": "Outdoor Toys", "parent": 15 },
+          { "id": 40, "name": "Building Sets", "parent": 15 }
+        ]
+      }
+    }
+  }
+]

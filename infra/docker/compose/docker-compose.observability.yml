@@ -1,0 +1,23 @@
+# Optional heavy observability: Loki (logs) + Tempo (traces) + Promtail.
+# Enable with: make dev-obs
+services:
+  loki:
+    image: grafana/loki:3.3.2
+    command: -config.file=/etc/loki/local-config.yaml
+    ports: ["3100:3100"]
+    volumes:
+      - ../../monitoring/loki/loki-config.yaml:/etc/loki/local-config.yaml:ro
+
+  promtail:
+    image: grafana/promtail:3.3.2
+    command: -config.file=/etc/promtail/config.yml
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ../../monitoring/loki/promtail-config.yml:/etc/promtail/config.yml:ro
+
+  tempo:
+    image: grafana/tempo:2.6.1
+    command: -config.file=/etc/tempo.yaml
+    ports: ["3200:3200", "4317:4317"]
+    volumes:
+      - ../../monitoring/tempo/tempo.yaml:/etc/tempo.yaml:ro

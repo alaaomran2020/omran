@@ -1,0 +1,39 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "omran.fullname" . }}-env
+  labels:
+    {{- include "omran.labels" . | nindent 4 }}
+data:
+  APP_ENV: {{ .Values.global.environment }}
+  LOG_LEVEL: info
+  KAFKA_BROKERS: {{ .Values.global.kafkaBrokers | quote }}
+  KAFKA_TOPIC_PREFIX: {{ .Values.global.kafkaTopicPrefix | quote }}
+  REDIS_URL: {{ .Values.global.redisUrl | quote }}
+  POSTGRES_URL: {{ .Values.global.postgresUrl | quote }}
+  S3_ENDPOINT: {{ .Values.global.s3Endpoint | quote }}
+  S3_BUCKET_RAW: {{ .Values.global.s3BucketRaw | quote }}
+  S3_BUCKET_MEDIA: {{ .Values.global.s3BucketMedia | quote }}
+  S3_REGION: {{ .Values.global.s3Region | default "eu-central-1" | quote }}
+  S3_FORCE_PATH_STYLE: {{ .Values.global.s3ForcePathStyle | default "false" | quote }}
+  TEMPORAL_ADDRESS: {{ .Values.global.temporalAddress | quote }}
+  TEMPORAL_NAMESPACE: {{ .Values.global.temporalNamespace | quote }}
+  TEMPORAL_TASK_QUEUE: {{ .Values.global.temporalTaskQueue | quote }}
+  KEYCLOAK_URL: {{ .Values.global.keycloakUrl | quote }}
+  KEYCLOAK_REALM: {{ .Values.global.keycloakRealm | quote }}
+  KEYCLOAK_JWKS_URL: {{ .Values.global.keycloakJwksUrl | quote }}
+  STORE_API_URL: {{ .Values.global.storeApiUrl | quote }}
+  STORE_API_VERSION: wc/v3
+  STORE_DEFAULT_CATEGORY: toys
+  STORE_CURRENCY: EGP
+  FB_GRAPH_BASE_URL: {{ .Values.global.fbGraphBaseUrl | quote }}
+  FB_GRAPH_VERSION: v20.0
+  LLM_PRIMARY_PROVIDER: openai
+  LLM_FALLBACK_CHAIN: openai,anthropic,gemini,vllm
+  LLM_EXTRACTION_MODEL: gpt-4o
+  LLM_EMBEDDING_MODEL: text-embedding-3-small
+  AUTO_APPROVE_CONFIDENCE_THRESHOLD: "0.95"
+  APPROVAL_TIMEOUT_HOURS: "72"
+  DEDUP_COSINE_THRESHOLD: "0.15"
+  DEDUP_POLICY: update_price
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector.observability.svc.cluster.local:4317

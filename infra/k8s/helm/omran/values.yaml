@@ -1,0 +1,243 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Omran AI Agent — Helm values (defaults; override per env via
+# values-staging.yaml / values-prod.yaml)
+# ─────────────────────────────────────────────────────────────────────────────
+
+global:
+  environment: local
+  imageRegistry: ghcr.io/omran/omran-ai-agent
+  imagePullPolicy: IfNotPresent
+  kafkaBrokers: "redpanda:9092"
+  kafkaTopicPrefix: omran
+  postgresUrl: "postgresql://omran:CHANGE_ME@postgres:5432/omran"
+  redisUrl: "redis://redis:6379/0"
+  temporalAddress: "temporal:7233"
+  temporalNamespace: default
+  temporalTaskQueue: ingest-post
+  s3Endpoint: "http://minio:9000"
+  s3BucketRaw: omran-raw
+  s3BucketMedia: omran-media
+  keycloakUrl: "http://keycloak:8080"
+  keycloakRealm: omran
+  keycloakJwksUrl: "http://keycloak:8080/realms/omran/protocol/openid-connect/certs"
+  storeApiUrl: "http://mock-store:8080"
+  fbGraphBaseUrl: "http://mock-fb:8080"
+
+# External infra managed outside this chart (names shown for reference).
+external:
+  kafka:
+    enabled: true
+  temporal:
+    enabled: true
+
+secrets:
+  # ExternalSecret provider (AWS Secrets Manager via External Secrets Operator)
+  provider: aws
+  # Name of the SecretStore CR created by operators (see terraform)
+  secretStoreName: omran-secret-store
+  # Name of the managed secret containing: FB_PAGE_ACCESS_TOKEN, STORE_API_KEY,
+  # STORE_API_SECRET, OPENAI_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, etc.
+  secretArn: arn:aws:secretsmanager:eu-central-1:000000000000:secret:omran/app
+
+imagePullSecrets: []
+podAnnotations: {}
+
+# ── Components (each renders deployment+service+autoscaling as configured) ──
+components:
+  web-dashboard:
+    image: web-dashboard
+    replicas: 2
+    port: 3000
+    resources:
+      requests: { cpu: 100m, memory: 256Mi }
+      limits: { cpu: "1", memory: 1Gi }
+    env:
+      NEXT_PUBLIC_API_BASE: http://api-gateway
+    probes:
+      path: /
+    hpa: { enabled: true, min: 2, max: 8, cpu: 70 }
+    ingress:
+      enabled: true
+      host: dashboard.omran.example
+      path: /
+    serviceAccount:
+      create: true
+
+  api-gateway:
+    image: api-gateway
+    replicas: 2
+    port: 8080
+    resources:
+      requests: { cpu: 100m, memory: 256Mi }
+      limits: { cpu: "1", memory: 512Mi }
+    probes:
+      path: /api/health
+    hpa: { enabled: true, min: 2, max: 8, cpu: 70 }
+    ingress:
+      enabled: true
+      host: api.omran.example
+      path: /api
+    serviceAccount:
+      create: true
+
+  facebook-ingestor:
+    image: facebook-ingestor
+    replicas: 2
+    port: 8080
+    resources:
+      requests: { cpu: 100m, memory: 256Mi }
+      limits: { cpu: "1", memory: 512Mi }
+    probes:
+      path: /health
+    hpa: { enabled: true, min: 2, max: 6, cpu: 70 }
+    serviceAccount:
+      create: true
+
+  ai-extractor:
+    image: ai-extractor
+    replicas: 2
+    port: 8000
+    resources:
+      requests: { cpu: 250m, memory: 512Mi }
+      limits: { cpu: "2", memory: 2Gi }
+    probes:
+      path: /health
+    keda:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 30
+      lagThreshold: 500
+      topic: "{{ .Values.global.kafkaTopicPrefix }}.post.ingested.v1"
+    serviceAccount:
+      create: true
+
+  enricher:
+    image: enricher
+    replicas: 2
+    port: 8000
+    resources:
+      requests: { cpu: 250m, memory: 512Mi }
+      limits: { cpu: "2", memory: 2Gi }
+    probes:
+      path: /health
+    keda:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 30
+      lagThreshold: 500
+      topic: "{{ .Values.global.kafkaTopicPrefix }}.product.extracted.v1"
+    serviceAccount:
+      create: true
+
+  workflow-orchestrator:
+    image: workflow-orchestrator
+    replicas: 3
+    port: 8081
+    resources:
+      requests: { cpu: 100m, memory: 256Mi }
+      limits: { cpu: "1", memory: 1Gi }
+    probes:
+      path: /health
+    hpa: { enabled: false }
+    keda:
+      enabled: true
+      minReplicas: 3
+      maxReplicas: 12
+      lagThreshold: 1000
+      topic: "{{ .Values.global.kafkaTopicPrefix }}.product.enriched.v1"
+    serviceAccount:
+      create: true
+
+  catalog-publisher:
+    image: catalog-publisher
+    replicas: 2
+    port: 8080
+    resources:
+      requests: { cpu: 100m, memory: 256Mi }
+      limits: { cpu: "1", memory: 512Mi }
+    probes:
+      path: /health
+    keda:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 10
+      lagThreshold: 200
+      topic: "{{ .Values.global.kafkaTopicPrefix }}.product.approved.v1"
+    serviceAccount:
+      create: true
+
+  sync-service:
+    image: sync-service
+    replicas: 2
+    port: 8080
+    resources:
+      requests: { cpu: 100m, memory: 256Mi }
+      limits: { cpu: "1", memory: 512Mi }
+    probes:
+      path: /health
+    hpa: { enabled: true, min: 2, max: 6, cpu: 70 }
+    serviceAccount:
+      create: true
+
+  notification-service:
+    image: notification-service
+    replicas: 1
+    port: 8080
+    resources:
+      requests: { cpu: 50m, memory: 128Mi }
+      limits: { cpu: 500m, memory: 256Mi }
+    hpa: { enabled: false }
+    serviceAccount:
+      create: true
+
+  analytics-service:
+    image: analytics-service
+    replicas: 1
+    port: 8000
+    resources:
+      requests: { cpu: 100m, memory: 256Mi }
+      limits: { cpu: "1", memory: 1Gi }
+    probes:
+      path: /health
+    hpa: { enabled: true, min: 1, max: 4, cpu: 70 }
+    serviceAccount:
+      create: true
+
+# ── Ingress ───────────────────────────────────────────────────────────────────
+ingress:
+  className: nginx
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: 20m
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+
+# ── CronJobs ──────────────────────────────────────────────────────────────────
+cronJobs:
+  reconciliation:
+    enabled: true
+    schedule: "0 3 * * *"
+    image: sync-service
+    args: ["node", "dist/reconcile.js"]
+  analytics-rollup:
+    enabled: true
+    schedule: "*/5 * * * *"
+    image: analytics-service
+    args: ["python", "-m", "app.rollup"]
+  raw-retention:
+    enabled: true
+    schedule: "0 4 * * *"
+    image: facebook-ingestor
+    args: ["node", "dist/retention.js"]
+
+# ── Migrations (Helm pre-install hook Job) ────────────────────────────────────
+migrations:
+  enabled: true
+  image: ghcr.io/omran/omran-ai-agent/migrator
+  imageTag: "0.1.0"
+
+# ── ServiceMonitor (kube-prometheus-stack CRD) ────────────────────────────────
+serviceMonitor:
+  enabled: true
+
+# ── NetworkPolicy (default-deny) ──────────────────────────────────────────────
+networkPolicy:
+  enabled: true

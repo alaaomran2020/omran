@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.omran.local/events/post.ingested.v1.schema.json",
+  "title": "PostIngestedV1",
+  "description": "A Facebook post was ingested (webhook or poller) and archived.",
+  "type": "object",
+  "required": ["eventId", "occurredAt", "postId", "pageId", "rawUri", "mediaCount", "postedAt", "dedupHash"],
+  "properties": {
+    "eventId": { "type": "string", "format": "uuid" },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "postId": { "type": "string", "description": "Facebook post id" },
+    "pageId": { "type": "string", "description": "Facebook page/group id" },
+    "rawUri": { "type": "string", "description": "S3 key of the archived raw Graph payload" },
+    "textContent": { "type": ["string", "null"] },
+    "mediaCount": { "type": "integer", "minimum": 0 },
+    "mediaRefs": { "type": "array", "items": { "type": "string" }, "description": "Facebook CDN media urls" },
+    "postedAt": { "type": "string", "format": "date-time" },
+    "source": { "enum": ["webhook", "poller"] },
+    "dedupHash": { "type": "string", "description": "sha256 of (pageId, postId, mediaCount, textContent)" }
+  }
+}

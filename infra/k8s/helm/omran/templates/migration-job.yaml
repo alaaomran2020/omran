@@ -1,0 +1,34 @@
+{{- if .Values.migrations.enabled }}
+# Runs before every release (Helm pre-install/pre-upgrade hook).
+# Executes infra/db/migrations/*.sql in order against the app database.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "omran.fullname" . }}-migrate-{{ .Release.Revision }}
+  labels:
+    {{- include "omran.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "-10"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 300
+  template:
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: migrate
+          image: {{ printf "%s/%s:%s" .Values.global.imageRegistry .Values.migrations.image .Values.migrations.imageTag | quote }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "omran.fullname" . }}-env
+          env:
+            - name: POSTGRES_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "omran.secretNames" . }}
+                  key: POSTGRES_URL
+{{- end }}

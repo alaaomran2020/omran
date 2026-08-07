@@ -1,0 +1,82 @@
+openapi: 3.0.3
+info:
+  title: Omran AI Agent — API Gateway (BFF)
+  version: 0.1.0
+  description: Edge API for the web dashboard. Auth: OIDC bearer tokens (Keycloak realm `omran`).
+servers:
+  - url: /api
+paths:
+  /health:
+    get:
+      summary: Liveness
+      responses:
+        "200": { description: OK }
+  /approvals:
+    get:
+      summary: Approval queue (projected from workflow-orchestrator)
+      security: [{ bearerAuth: [approver, admin] }]
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [awaiting, approved, rejected] } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+      responses:
+        "200": { description: Tasks }
+  /approvals/{workflowId}/approve:
+    post:
+      summary: Approve draft (Temporal signal)
+      security: [{ bearerAuth: [approver, admin] }]
+      parameters:
+        - { name: workflowId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Signalled }
+  /approvals/{workflowId}/reject:
+    post:
+      summary: Reject draft
+      security: [{ bearerAuth: [approver, admin] }]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { reason: { type: string } } }
+      responses:
+        "200": { description: Signalled }
+  /approvals/{workflowId}/edit:
+    post:
+      summary: Edit draft then re-approve
+      security: [{ bearerAuth: [approver, admin] }]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { patch: { type: object } } }
+      responses:
+        "200": { description: Signalled }
+  /analytics/overview:
+    get:
+      summary: Headline KPIs (proxy → analytics-service)
+      security: [{ bearerAuth: [viewer, approver, admin] }]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        "200": { description: KPIs }
+  /pages:
+    get:
+      summary: Connected Facebook pages (tenant config)
+      security: [{ bearerAuth: [admin] }]
+      responses:
+        "200": { description: Pages }
+    post:
+      summary: Connect a Facebook page
+      security: [{ bearerAuth: [admin] }]
+      responses:
+        "201": { description: Created }
+  /products/{productId}/republish:
+    post:
+      summary: Manual republish (ops)
+      security: [{ bearerAuth: [developer, admin] }]
+      responses:
+        "202": { description: Accepted }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.omran.local/events/product.published.v1.schema.json",
+  "title": "ProductPublishedV1",
+  "description": "Product created/updated on the store (idempotent publish succeeded).",
+  "type": "object",
+  "required": ["eventId", "occurredAt", "productId", "storeId", "storeProductId", "storeUrl", "mediaRefs"],
+  "properties": {
+    "eventId": { "type": "string", "format": "uuid" },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "productId": { "type": "string" },
+    "storeId": { "type": "string" },
+    "storeProductId": { "type": "string" },
+    "storeUrl": { "type": "string" },
+    "mediaRefs": { "type": "array", "items": { "type": "string" } },
+    "idempotencyKey": { "type": "string" },
+    "action": { "enum": ["created", "updated", "unchanged"] }
+  }
+}

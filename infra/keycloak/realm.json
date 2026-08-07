@@ -1,0 +1,42 @@
+{
+  "realm": "omran",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "roles": {
+    "realm": [
+      { "name": "admin" },
+      { "name": "approver" },
+      { "name": "viewer" },
+      { "name": "developer" }
+    ]
+  },
+  "users": [
+    {
+      "username": "admin@omran.local",
+      "email": "admin@omran.local",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "omran123" }],
+      "realmRoles": ["admin", "approver", "viewer"]
+    },
+    {
+      "username": "approver@omran.local",
+      "email": "approver@omran.local",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "omran123" }],
+      "realmRoles": ["approver", "viewer"]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "omran-dashboard",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": ["http://localhost:3000/*", "http://localhost:8080/*"],
+      "webOrigins": ["http://localhost:3000"]
+    }
+  ]
+}

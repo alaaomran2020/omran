@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.omran.local/events/product.extracted.v1.schema.json",
+  "title": "ProductExtractedV1",
+  "description": "LLM extraction produced a validated product draft with per-field confidence.",
+  "type": "object",
+  "required": [
+    "eventId", "occurredAt", "productId", "postId", "draft", "confidence", "model", "promptVersion", "provider"
+  ],
+  "properties": {
+    "eventId": { "type": "string", "format": "uuid" },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "productId": { "type": "string" },
+    "postId": { "type": "string" },
+    "draft": {
+      "type": "object",
+      "required": ["title", "description", "price", "currency"],
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": ["number", "string"], "description": "numeric or unparsed string" },
+        "currency": { "type": "string", "description": "ISO 4217 or local symbol, e.g. EGP" },
+        "condition": { "enum": ["new", "used", "refurbished", "unknown"] },
+        "stock": { "type": ["integer", "null"] },
+        "variations": { "type": "array", "items": { "type": "object" } },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "categorySuggestion": { "type": ["string", "null"] }
+      }
+    },
+    "confidence": {
+      "type": "object",
+      "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
+    },
+    "model": { "type": "string" },
+    "promptVersion": { "type": "string" },
+    "provider": { "type": "string" }
+  }
+}

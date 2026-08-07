@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+*.tsbuildinfo
+__pycache__/
+*.pyc
+.venv/
+.eggs/
+*.egg-info/
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Test & coverage
+coverage/
+.nyc_output/
+.pytest_cache/
+
+# Editors & OS
+.vscode/
+.idea/
+.DS_Store
+
+# Tooling caches
+.turbo/
+.eslintcache
+.cache/
+
+# Diagram scratch deps (jsdom/mermaid/sharp used only by scripts/generate-diagrams.mjs)
+.diagram-deps/
+node_modules
+node_modules/

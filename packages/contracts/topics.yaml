@@ -1,0 +1,109 @@
+# Kafka topic registry — Omran AI Agent
+# topic (with env prefix) | key | cleanup | retention | producers -> consumers
+topics:
+  post.ingested.v1:
+    key: pageId
+    cleanup: delete
+    retention_ms: 604800000        # 7d
+    producers: [facebook-ingestor]
+    consumers: [ai-extractor, analytics-service]
+
+  post.updated.v1:
+    key: pageId
+    cleanup: delete
+    retention_ms: 604800000
+    producers: [facebook-ingestor]
+    consumers: [sync-service]
+
+  post.deleted.v1:
+    key: pageId
+    cleanup: delete
+    retention_ms: 604800000
+    producers: [facebook-ingestor]
+    consumers: [sync-service]
+
+  product.extracted.v1:
+    key: productId
+    cleanup: delete
+    retention_ms: 604800000
+    producers: [ai-extractor]
+    consumers: [enricher, analytics-service]
+
+  product.enriched.v1:
+    key: productId
+    cleanup: delete
+    retention_ms: 604800000
+    producers: [enricher]
+    consumers: [workflow-orchestrator, analytics-service]
+
+  product.deduplicated.v1:
+    key: productId
+    cleanup: delete
+    retention_ms: 604800000
+    producers: [enricher]
+    consumers: [analytics-service]
+
+  product.approved.v1:
+    key: productId
+    cleanup: delete
+    retention_ms: 604800000
+    producers: [workflow-orchestrator]
+    consumers: [catalog-publisher, notification-service, analytics-service]
+
+  product.rejected.v1:
+    key: productId
+    cleanup: delete
+    retention_ms: 604800000
+    producers: [workflow-orchestrator]
+    consumers: [notification-service, analytics-service]
+
+  product.published.v1:
+    key: productId
+    cleanup: delete
+    retention_ms: 604800000
+    producers: [catalog-publisher]
+    consumers: [sync-service, notification-service, analytics-service]
+
+  product.publish_failed.v1:
+    key: productId
+    cleanup: delete
+    retention_ms: 604800000
+    producers: [catalog-publisher]
+    consumers: [notification-service, analytics-service]
+
+  product.updated.v1:
+    key: productId
+    cleanup: delete
+    retention_ms: 604800000
+    producers: [sync-service]
+    consumers: [notification-service, analytics-service]
+
+  product.disabled.v1:
+    key: productId
+    cleanup: delete
+    retention_ms: 604800000
+    producers: [sync-service]
+    consumers: [notification-service, analytics-service]
+
+  store.product_changed.v1:
+    key: storeProductId
+    cleanup: delete
+    retention_ms: 604800000
+    producers: [sync-service]
+    consumers: [sync-service, notification-service]
+
+  ai.usage.v1:
+    key: productId
+    cleanup: delete
+    retention_ms: 1209600000        # 14d cost detail
+    producers: [ai-extractor]
+    consumers: [analytics-service]
+
+  audit.event.v1:
+    key: actorId
+    cleanup: compact              # audit trail must survive
+    producers: [all services via outbox]
+    consumers: [audit store, analytics-service]
+
+  # DLQs — one per source topic, e.g. product.published.v1.dlq
+  dlq_suffix: .dlq

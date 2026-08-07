@@ -1,0 +1,78 @@
+[
+  {
+    "id": "fb-posts-page1",
+    "name": "feed_posts_page1",
+    "request": {
+      "method": "GET",
+      "urlPathPattern": "/v20.0/omran_page_1/posts"
+    },
+    "response": {
+      "status": 200,
+      "headers": { "content-type": "application/json" },
+      "jsonBody": {
+        "data": [
+          {
+            "id": "101000000000001",
+            "message": "حصان هزاز خشبي فاخر 🐎 – مقاس كبير، مناسب من 3 سنوات. السعر 850 ج.م فقط والكمية محدودة!",
+            "created_time": "2026-08-01T10:00:00+0000",
+            "attachments": { "data": [{ "media_type": "photo", "url": "/images/horse.jpg" }] }
+          },
+          {
+            "id": "101000000000002",
+            "message": "LEGO-style building blocks set 1200 pcs — brand new, EGP 1250. Free delivery inside Cairo.",
+            "created_time": "2026-08-02T12:30:00+0000",
+            "attachments": { "data": [{ "media_type": "photo", "url": "/images/blocks.jpg" }] }
+          },
+          {
+            "id": "101000000000003",
+            "message": "Full album: wooden kitchen playset with accessories (8 photos). Price 3200 EGP.",
+            "created_time": "2026-08-03T09:15:00+0000",
+            "attachments": { "data": [{ "media_type": "album", "url": "/images/kitchen-1.jpg" }] }
+          }
+        ],
+        "paging": { "cursors": { "before": "cursor-b", "after": "cursor-a" }, "next": "http://mock-fb:8080/v20.0/omran_page_1/posts?after=cursor-a" }
+      }
+    }
+  },
+  {
+    "id": "fb-posts-page1-empty",
+    "name": "feed_posts_page1_empty",
+    "request": {
+      "method": "GET",
+      "urlPathPattern": "/v20.0/omran_page_1/posts",
+      "queryParameters": { "after": { "equalTo": "cursor-a" } }
+    },
+    "response": {
+      "status": 200,
+      "headers": { "content-type": "application/json" },
+      "jsonBody": { "data": [], "paging": {} }
+    }
+  },
+  {
+    "id": "fb-post-detail",
+    "name": "post_detail",
+    "request": {
+      "method": "GET",
+      "urlPathPattern": "/v20.0/101000000000001"
+    },
+    "response": {
+      "status": 200,
+      "headers": { "content-type": "application/json" },
+      "jsonBody": {
+        "id": "101000000000001",
+        "message": "حصان هزاز خشبي فاخر 🐎 – مقاس كبير، مناسب من 3 سنوات. السعر 850 ج.م فقط والكمية محدودة!",
+        "created_time": "2026-08-01T10:00:00+0000"
+      }
+    }
+  },
+  {
+    "id": "fb-me",
+    "name": "me",
+    "request": { "method": "GET", "urlPathPattern": "/v20.0/me" },
+    "response": {
+      "status": 200,
+      "headers": { "content-type": "application/json" },
+      "jsonBody": { "id": "omran_page_1", "name": "Omran Toys (stub)" }
+    }
+  }
+]

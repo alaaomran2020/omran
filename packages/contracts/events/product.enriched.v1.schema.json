@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.omran.local/events/product.enriched.v1.schema.json",
+  "title": "ProductEnrichedV1",
+  "description": "Product passed normalization, classification, image processing and dedup.",
+  "type": "object",
+  "required": ["eventId", "occurredAt", "productId", "postId", "status", "normalized"],
+  "properties": {
+    "eventId": { "type": "string", "format": "uuid" },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "productId": { "type": "string" },
+    "postId": { "type": "string" },
+    "status": { "enum": ["awaiting_approval", "duplicate", "invalid"] },
+    "normalized": {
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "number", "minimum": 0 },
+        "currency": { "type": "string" },
+        "category": { "type": ["string", "null"] },
+        "sku": { "type": ["string", "null"] },
+        "images": { "type": "array", "items": { "type": "string" } },
+        "attributes": { "type": "object" }
+      }
+    },
+    "dedupInfo": {
+      "type": "object",
+      "properties": {
+        "duplicateOfProductId": { "type": ["string", "null"] },
+        "similarity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "policy": { "enum": ["skip", "update_price", "create_with_link", "none"] }
+      }
+    },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "validationWarnings": { "type": "array", "items": { "type": "string" } }
+  }
+}
