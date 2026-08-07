@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Omran AI Agent — Architecture Diagrams</title>
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'default',
+    flowchart: { useMaxWidth: true, htmlLabels: true },
+    sequence: { useMaxWidth: true },
+    er: { useMaxWidth: true },
+    themeVariables: { fontFamily: 'Inter, -apple-system, "Segoe UI", Roboto, sans-serif' },
+  });
+</script>
+<style>
+  :root { color-scheme: light; }
+  body { font-family: Inter, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; background: #f6f8fa; color: #1f2328; }
+  header { background: #0d1117; color: #fff; padding: 28px 32px; }
+  header h1 { margin: 0 0 6px; font-size: 22px; }
+  header p { margin: 0; color: #9da7b3; font-size: 14px; }
+  main { max-width: 1200px; margin: 0 auto; padding: 24px 16px 64px; }
+  .card { background: #fff; border: 1px solid #d8dee4; border-radius: 10px; padding: 20px 20px 28px; margin: 28px 0; box-shadow: 0 1px 2px rgba(0,0,0,.04); overflow-x: auto; }
+  .card h2 { font-size: 16px; margin: 0 0 16px; }
+  .card h2 a { color: #0969da; text-decoration: none; }
+  .card .mermaid { display: flex; justify-content: center; }
+  footer { text-align: center; color: #6e7781; font-size: 13px; padding: 24px; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0d1117; color: #e6edf3; }
+    .card { background: #161b22; border-color: #30363d; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Omran AI Agent — Architecture Diagrams</h1>
+  <p>AI-powered automation platform that turns Facebook posts into products on OmranToys.store</p>
+</header>
+<main>
+  <div class="card">
+    <h2 id="01-system-context"><a href="#01-system-context">system-context</a></h2>
+    <pre class="mermaid">
+flowchart LR
+    M(["Merchant / Admin Team"])
+    FB(["Facebook Pages &amp; Groups"])
+    ST(["OmranToys.store<br/>(WooCommerce)"])
+    AI(["LLM Providers<br/>OpenAI - Anthropic - Gemini - vLLM"])
+    OBS(["Observability<br/>Grafana - Prometheus - Sentry"])
+    NOTIF(["Slack - Email"])
+
+    subgraph PLATFORM["Omran AI Agent Platform"]
+        direction LR
+        DASH["Web Dashboard + API Gateway"]
+        CORE["Core Pipeline<br/>Ingestion - AI Extraction - Enrichment<br/>Approval - Publishing - Sync"]
+    end
+
+    M -->|"monitors, approves, configures"| DASH
+    FB -->|"Graph API webhooks &amp; polling"| CORE
+    CORE -->|"publish / update / disable products"| ST
+    CORE -->|"structured extraction &amp; embeddings"| AI
+    CORE -->|"alerts on failures &amp; approvals"| NOTIF
+    CORE -.->|"telemetry"| OBS
+    DASH -.->|"queries pipeline state"| CORE
+    </pre>
+  </div>
+  <div class="card">
+    <h2 id="02-container"><a href="#02-container">container</a></h2>
+    <pre class="mermaid">
+flowchart TB
+    subgraph EDGE["Edge Layer"]
+        CDN["CloudFront / CDN"]
+        WAF["WAF + API Rate Limiting"]
+        GW["api-gateway (NestJS BFF)"]
+        UI["web-dashboard (Next.js)"]
+    end
+
+    subgraph SERVICES["Service Layer — Kubernetes Pods (auto-scaled)"]
+        ING["facebook-ingestor<br/>webhooks + polling"]
+        EXTR["ai-extractor<br/>LLM vision + structured output"]
+        ENR["enricher<br/>normalize - classify - dedup - images"]
+        ORCH["workflow-orchestrator<br/>Temporal worker + control API"]
+        PUB["catalog-publisher<br/>commerce adapters"]
+        SYNC["sync-service<br/>FB <-> store reconciliation"]
+        NOTIF["notification-service"]
+        ANALYTICS["analytics-service"]
+    end
+
+    subgraph DATA["Data & Event Plane"]
+        KAFKA[("Kafka / Redpanda<br/>event bus")]
+        PG[("PostgreSQL 16 + pgvector<br/>system of record")]
+        REDIS[("Redis 7<br/>cache - rate limits - locks")]
+        OBJ[("S3 / MinIO<br/>raw posts - media")]
+        SEARCH[("OpenSearch<br/>(optional) search + dedup")]
+        TEMP[("Temporal<br/>durable workflows")]
+    end
+
+    subgraph EXTERNAL["External Systems"]
+        FBAPI[("Facebook Graph API")]
+        STORE[("OmranToys.store<br/>WooCommerce REST API")]
+        IDP[("Keycloak / OIDC")]
+        LLMAPI[("LLM Providers")]
+    end
+
+    CDN --> UI
+    WAF --> GW
+    UI -->|"REST / JSON"| GW
+    GW --> IDP
+    GW --> ORCH
+    GW --> ANALYTICS
+
+    ING -->|"post.ingested"| KAFKA
+    KAFKA --> EXTR
+    EXTR -->|"product.extracted"| KAFKA
+    KAFKA --> ENR
+    ENR -->|"product.enriched"| KAFKA
+    KAFKA --> ORCH
+    ORCH --> PUB
+    ORCH --> NOTIF
+    ORCH --> SYNC
+    PUB -->|"product.published"| KAFKA
+    KAFKA --> ANALYTICS
+    KAFKA --> NOTIF
+
+    ING --> FBAPI
+    PUB --> STORE
+    SYNC --> STORE
+    EXTR --> LLMAPI
+    ENR --> LLMAPI
+
+    ING --> OBJ
+    EXTR --> OBJ
+    ORCH --> PG
+    ORCH --> TEMP
+    ENR --> PG
+    PUB --> PG
+    SYNC --> PG
+    ANALYTICS --> PG
+    GW --> REDIS
+    ING --> REDIS
+    ENR --> SEARCH
+    </pre>
+  </div>
+  <div class="card">
+    <h2 id="03-pipeline-sequence"><a href="#03-pipeline-sequence">pipeline-sequence</a></h2>
+    <pre class="mermaid">
+sequenceDiagram
+    autonumber
+    actor Mer as Merchant
+    participant FB as Facebook Graph API
+    participant ING as facebook-ingestor
+    participant K as Kafka (event bus)
+    participant EX as ai-extractor
+    participant EN as enricher
+    participant OR as workflow-orchestrator (Temporal)
+    participant AP as Web Dashboard (approval queue)
+    participant PUB as catalog-publisher
+    participant ST as OmranToys.store
+
+    FB->>ING: webhook: post.created (or poller)
+    ING->>K: post.ingested {postId, media, text}
+    K->>OR: start ingest_post workflow
+    OR->>EX: activity: download media + extract
+    EX-->>OR: product draft + confidence scores
+    OR->>EN: activity: normalize, classify, dedup
+    EN-->>OR: enriched product (awaiting_approval)
+    OR->>K: product.enriched
+    OR->>AP: create human approval task
+    alt Auto-approve (confidence > threshold and policy allows)
+        OR-->>OR: mark approved
+    else Human review
+        AP->>OR: signal: approve / reject / edit
+    end
+    OR->>PUB: activity: publish_to_store (idempotent)
+    PUB->>ST: POST /wc/v3/products + upload media
+    ST-->>PUB: store product id
+    PUB->>K: product.published {storeProductId}
+    PUB-->>OR: store product id
+    OR->>FB: (optional) comment with store link
+    OR->>AP: task completed
+    Mer->>AP: review dashboard / analytics
+    </pre>
+  </div>
+  <div class="card">
+    <h2 id="04-deployment"><a href="#04-deployment">deployment</a></h2>
+    <pre class="mermaid">
+flowchart TB
+    subgraph DEV["Development — docker compose (local)"]
+        D_UI["web-dashboard :3000"]
+        D_GW["api-gateway :8080"]
+        D_SVC["All services (hot reload)"]
+        D_INFRA["Postgres - Redis - Redpanda - MinIO<br/>Temporal + UI - Keycloak - WireMock<br/>MailHog - Prometheus - Grafana"]
+        D_UI --> D_GW --> D_SVC --> D_INFRA
+    end
+
+    subgraph PROD["Production — AWS eu-central-1 (3 AZs)"]
+        subgraph VPC["VPC"]
+            subgraph PRIV["Private subnets"]
+                subgraph EKS["EKS (managed control plane)"]
+                    NODES["Node groups + Karpenter"]
+                    PODS["Pods (HPA/KEDA autoscaling)"]
+                    ARGO[["Argo CD (GitOps)"]]
+                end
+                subgraph DATA2["Managed data plane"]
+                    RDS[("RDS PostgreSQL + pgvector<br/>Multi-AZ - PITR")]
+                    EL[("ElastiCache Redis Multi-AZ")]
+                    MSK[("MSK / Redpanda (3 brokers)")]
+                    S3B[("S3: raw posts + media<br/>versioned + lifecycle")]
+                    TS[("Temporal Cloud or self-hosted")]
+                end
+            end
+            subgraph PUB2["Public subnets"]
+                ALB["ALB / WAF + Ingress-NGINX"]
+                P_UI["web-dashboard"]
+                P_GW["api-gateway"]
+                ALB --> P_UI
+                ALB --> P_GW
+            end
+        end
+        subgraph EXT2["External"]
+            FB2[("Facebook Graph API")]
+            ST2[("OmranToys.store")]
+            IDP2[("Keycloak / OIDC")]
+            LLM2[("OpenAI / Anthropic / Gemini / vLLM")]
+        end
+        P_GW --> IDP2
+        PODS --> RDS
+        PODS --> EL
+        PODS --> MSK
+        PODS --> S3B
+        PODS --> TS
+        PODS --> FB2
+        PODS --> ST2
+        PODS --> LLM2
+        OBS2["Observability: Prometheus - Grafana - Loki - Tempo - Sentry"]
+        OBS2 -.-> PODS
+    end
+
+    DEV -->|"CI/CD: test, build, scan, push GHCR"| PROD
+    </pre>
+  </div>
+  <div class="card">
+    <h2 id="05-data-model"><a href="#05-data-model">data-model</a></h2>
+    <pre class="mermaid">
+erDiagram
+    FACEBOOK_PAGES ||--o{ FACEBOOK_POSTS : "publishes"
+    FACEBOOK_POSTS ||--o| PRODUCTS : "maps to"
+    FACEBOOK_POSTS ||--o{ EXTRACTIONS : "yields"
+    PRODUCTS ||--o{ PRODUCT_VERSIONS : "has"
+    PRODUCTS ||--o| STORE_MAPPINGS : "published as"
+    STORES ||--o{ STORE_MAPPINGS : "targeted by"
+    PRODUCTS ||--o{ APPROVAL_TASKS : "requires"
+    USERS ||--o{ APPROVAL_TASKS : "reviews"
+    PRODUCTS ||--o{ PUBLISH_JOBS : "drives"
+    PRODUCTS ||--o{ SYNC_JOBS : "reconciled by"
+    USERS ||--o{ AUDIT_EVENTS : "generates"
+    PRODUCTS ||--o{ AUDIT_EVENTS : "generates"
+    PRODUCTS ||--o{ AI_USAGE : "costs"
+
+    FACEBOOK_PAGES {
+        uuid id PK
+        string page_id UK
+        string name
+        string access_token_ref
+        boolean enabled
+    }
+    FACEBOOK_POSTS {
+        uuid id PK
+        string fb_post_id UK
+        uuid page_id FK
+        jsonb raw_meta
+        text text_content
+        int media_count
+        timestamp posted_at
+        string status
+    }
+    EXTRACTIONS {
+        uuid id PK
+        uuid post_id FK
+        jsonb payload
+        float confidence
+        string model
+        string prompt_version
+        timestamp created_at
+    }
+    PRODUCTS {
+        uuid id PK
+        uuid post_id FK
+        string title
+        text description
+        string sku UK
+        decimal price
+        string currency
+        string status
+        jsonb attributes
+        timestamp created_at
+    }
+    PRODUCT_VERSIONS {
+        uuid id PK
+        uuid product_id FK
+        jsonb diff
+        string editor
+        timestamp created_at
+    }
+    STORES {
+        uuid id PK
+        string code UK
+        string kind
+        jsonb config_ref
+    }
+    STORE_MAPPINGS {
+        uuid id PK
+        uuid product_id FK
+        uuid store_id FK
+        string store_product_id UK
+        string store_status
+        timestamp last_synced_at
+    }
+    APPROVAL_TASKS {
+        uuid id PK
+        uuid product_id FK
+        uuid assignee_id FK
+        string state
+        float ai_confidence
+        timestamp due_at
+    }
+    PUBLISH_JOBS {
+        uuid id PK
+        uuid product_id FK
+        uuid post_id FK
+        string state
+        jsonb request
+        jsonb response
+        string idempotency_key UK
+    }
+    SYNC_JOBS {
+        uuid id PK
+        uuid product_id FK
+        uuid store_mapping_id FK
+        string direction
+        string state
+        jsonb diff
+        timestamp ran_at
+    }
+    USERS {
+        uuid id PK
+        string email UK
+        string role
+        string keycloak_sub UK
+    }
+    AUDIT_EVENTS {
+        bigint id PK
+        uuid actor_id FK
+        uuid product_id FK
+        string action
+        jsonb payload
+        timestamp created_at
+    }
+    AI_USAGE {
+        uuid id PK
+        uuid product_id FK
+        string provider
+        string model
+        int tokens_in
+        int tokens_out
+        decimal cost_usd
+        timestamp created_at
+    }
+    </pre>
+  </div>
+</main>
+<footer>Rendered live with Mermaid · PNG copies in <code>docs/diagrams/</code> · Regenerate with <code>npm run diagrams</code></footer>
+</body>
+</html>

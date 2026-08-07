@@ -1,0 +1,26 @@
+{{- range $name, $comp := .Values.components }}
+{{- if $comp.hpa.enabled }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ include "omran.fullname" $ }}-{{ $name }}
+  labels:
+    {{- include "omran.componentLabels" $ | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ include "omran.fullname" $ }}-{{ $name }}
+  minReplicas: {{ $comp.hpa.min }}
+  maxReplicas: {{ $comp.hpa.max }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: {{ $comp.hpa.cpu }} }
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+{{- end }}
+{{- end }}

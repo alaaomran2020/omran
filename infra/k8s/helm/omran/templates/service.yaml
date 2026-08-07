@@ -1,0 +1,16 @@
+{{- range $name, $comp := .Values.components }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "omran.fullname" $ }}-{{ $name }}
+  labels:
+    {{- include "omran.componentLabels" $ | nindent 4 }}
+spec:
+  selector:
+    {{- include "omran.componentLabels" $ | nindent 4 }}
+  ports:
+    - name: http
+      port: 80
+      targetPort: {{ $comp.port }}
+{{- end }}

@@ -1,0 +1,46 @@
+# OpenTelemetry Collector — dev pipeline: apps -> OTLP -> Prometheus (metrics),
+# Loki (logs), Tempo (traces). Prod uses the same config with managed backends.
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch:
+    timeout: 5s
+    send_batch_size: 1024
+  resource:
+    attributes:
+      - key: deployment.environment
+        value: local
+        action: upsert
+  memory_limiter:
+    check_interval: 2s
+    limit_mib: 512
+
+exporters:
+  prometheus:
+    endpoint: 0.0.0.0:8888
+  debug:
+    verbosity: basic
+  # loki / tempo exporters enabled in docker-compose.observability.yml:
+  #   otlphttp: { endpoint: "http://loki:3100/otlp" }
+  #   otlp:     { endpoint: "http://tempo:4317" }
+
+service:
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, resource, batch]
+      exporters: [prometheus, debug]
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, resource, batch]
+      exporters: [debug]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, resource, batch]
+      exporters: [debug]

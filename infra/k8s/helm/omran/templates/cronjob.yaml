@@ -1,0 +1,32 @@
+{{- range $name, $job := .Values.cronJobs }}
+{{- if $job.enabled }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "omran.fullname" $ }}-{{ $name }}
+  labels:
+    {{- include "omran.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $name | quote }}
+spec:
+  schedule: {{ $job.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+          containers:
+            - name: {{ $name }}
+              image: {{ printf "%s/%s:%s" $.Values.global.imageRegistry $job.image $.Chart.AppVersion | quote }}
+              args: {{ toYaml $job.args | nindent 16 }}
+              envFrom:
+                - configMapRef:
+                    name: {{ include "omran.fullname" $ }}-env
+{{- end }}
+{{- end }}

@@ -1,0 +1,81 @@
+{{- range $name, $comp := .Values.components }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "omran.fullname" $ }}-{{ $name }}
+  labels:
+    {{- include "omran.componentLabels" $ | nindent 4 }}
+spec:
+  replicas: {{ $comp.replicas | default 1 }}
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      {{- include "omran.componentLabels" $ | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "omran.componentLabels" $ | nindent 8 }}
+      annotations:
+        checksum/env: {{ include (print $.Template.BasePath "/configmap.yaml") $ | sha256sum }}
+        {{- if $comp.imageTag }}
+        image.omran/version: {{ $comp.imageTag | quote }}
+        {{- end }}
+    spec:
+      serviceAccountName: {{ include "omran.fullname" $ }}-{{ $name }}
+      terminationGracePeriodSeconds: 60
+      {{- with $.Values.imagePullSecrets }}
+      imagePullSecrets: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: {{ $name }}
+          image: {{ include "omran.image" (dict "component" $comp) | quote }}
+          imagePullPolicy: {{ $.Values.global.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ $comp.port }}
+          {{- if $comp.args }}
+          args: {{ toYaml $comp.args | nindent 12 }}
+          {{- end }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "omran.fullname" $ }}-env
+          env:
+            - name: SERVICE_NAME
+              value: {{ $name }}
+            {{- range $k, $v := $comp.env }}
+            - name: {{ $k }}
+              value: {{ $v | quote }}
+            {{- end }}
+            {{- if eq $name "catalog-publisher" }}
+            - name: STORE_API_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "omran.secretNames" $ }}
+                  key: STORE_API_SECRET
+            {{- end }}
+          {{- with $comp.resources }}
+          resources: {{ toYaml . | nindent 12 }}
+          {{- end }}
+          readinessProbe:
+            httpGet: { path: {{ $comp.probes.path | default "/health" }}, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: {{ $comp.probes.path | default "/health" }}, port: http }
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          lifecycle:
+            preStop:
+              exec:
+                # Graceful Kafka rebalance before termination.
+                command: ["sh", "-c", "sleep 20"]
+{{- end }}

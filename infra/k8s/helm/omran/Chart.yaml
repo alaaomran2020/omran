@@ -1,0 +1,11 @@
+apiVersion: v2
+name: omran
+description: Omran AI Agent — Facebook posts → OmranToys.store products (umbrella chart)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+
+dependencies: []
+# Optional managed add-ons are installed separately (kube-prometheus-stack,
+# ingress-nginx, cert-manager, external-secrets, keda, argocd) — see
+# infra/terraform/README.md for the add-on matrix.

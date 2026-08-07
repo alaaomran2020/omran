@@ -1,0 +1,16 @@
+{{- range $name, $comp := .Values.components }}
+{{- if $comp.pdb.enabled }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "omran.fullname" $ }}-{{ $name }}
+  labels:
+    {{- include "omran.componentLabels" $ | nindent 4 }}
+spec:
+  minAvailable: {{ $comp.pdb.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "omran.componentLabels" $ | nindent 6 }}
+{{- end }}
+{{- end }}

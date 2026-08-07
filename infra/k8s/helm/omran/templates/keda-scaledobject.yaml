@@ -1,0 +1,26 @@
+{{- range $name, $comp := .Values.components }}
+{{- if $comp.keda.enabled }}
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: {{ include "omran.fullname" $ }}-{{ $name }}
+  labels:
+    {{- include "omran.componentLabels" $ | nindent 4 }}
+spec:
+  scaleTargetRef:
+    name: {{ include "omran.fullname" $ }}-{{ $name }}
+  minReplicaCount: {{ $comp.keda.minReplicas }}
+  maxReplicaCount: {{ $comp.keda.maxReplicas }}
+  pollingInterval: 15
+  cooldownPeriod: 120
+  triggers:
+    - type: kafka
+      metadata:
+        bootstrapServers: {{ $.Values.global.kafkaBrokers | quote }}
+        topic: {{ tpl $comp.keda.topic $ | quote }}
+        lagThreshold: {{ $comp.keda.lagThreshold | quote }}
+        consumerGroup: {{ $name }}
+        # protocol: sasl_ssl (prod MSK) — set via TriggerAuthentication secret
+{{- end }}
+{{- end }}

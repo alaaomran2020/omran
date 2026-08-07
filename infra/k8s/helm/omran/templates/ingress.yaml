@@ -1,0 +1,35 @@
+{{- $componentAnnotations := dict }}
+{{- range $name, $comp := .Values.components }}
+{{- if $comp.ingress.enabled }}
+{{- if $comp.ingress.annotations }}{{- $componentAnnotations = $comp.ingress.annotations }}{{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "omran.fullname" $ }}-{{ $name }}
+  labels:
+    {{- include "omran.componentLabels" $ | nindent 4 }}
+  annotations:
+    {{- range $k, $v := $.Values.ingress.annotations }}
+    {{ $k }}: {{ $v | quote }}
+    {{- end }}
+    {{- range $k, $v := $componentAnnotations }}
+    {{ $k }}: {{ $v | quote }}
+    {{- end }}
+spec:
+  ingressClassName: {{ $.Values.ingress.className }}
+  tls:
+    - hosts: [{{ $comp.ingress.host | quote }}]
+      secretName: {{ include "omran.fullname" $ }}-{{ $name }}-tls
+  rules:
+    - host: {{ $comp.ingress.host | quote }}
+      http:
+        paths:
+          - path: {{ $comp.ingress.path | quote }}
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "omran.fullname" $ }}-{{ $name }}
+                port: { name: http }
+{{- end }}
+{{- end }}

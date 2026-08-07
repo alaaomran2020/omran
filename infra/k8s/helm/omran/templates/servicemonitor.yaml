@@ -1,0 +1,20 @@
+{{- if .Values.serviceMonitor.enabled }}
+{{- range $name, $comp := .Values.components }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "omran.fullname" $ }}-{{ $name }}
+  labels:
+    {{- include "omran.componentLabels" $ | nindent 4 }}
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      {{- include "omran.componentLabels" $ | nindent 6 }}
+  endpoints:
+    - port: http
+      path: {{ $comp.probes.path | default "/metrics" }}
+      interval: 15s
+{{- end }}
+{{- end }}

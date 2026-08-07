@@ -1,0 +1,57 @@
+{{- if .Values.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "omran.fullname" . }}-default-deny
+  labels:
+    {{- include "omran.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# Allow dashboard -> api-gateway -> services; scrape by Prometheus; healthchecks.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "omran.fullname" . }}-app-ingress
+  labels:
+    {{- include "omran.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: {{ .Release.Name }}
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+---
+# Egress: DNS, cluster-internal, and managed data plane only.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "omran.fullname" . }}-egress
+  labels:
+    {{- include "omran.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector: {}           # cluster-internal (DB, brokers, Keycloak)
+    - to:
+        - ipBlock: { cidr: 0.0.0.0/0 }    # external: FB Graph API, store API, LLM APIs
+      ports:
+        - { port: 443, protocol: TCP }
+        - { port: 80, protocol: TCP }
+{{- end }}

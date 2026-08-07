@@ -1,0 +1,44 @@
+# Staging overrides — small footprint, integration & UAT.
+global:
+  environment: staging
+  imagePullPolicy: Always
+  kafkaBrokers: "redpanda-staging.omran.svc.cluster.local:9092"
+  postgresUrl: "postgresql://omran:CHANGE_ME@omran-staging-postgres.omran.svc.cluster.local:5432/omran"
+  temporalAddress: "omran-staging.omran.tmprl.cloud:7233"
+  temporalNamespace: omran-staging
+  s3Endpoint: "https://s3.eu-central-1.amazonaws.com"
+  keycloakUrl: "https://auth-staging.omran.example"
+  storeApiUrl: "https://omrantoys.store/wp-json"
+  fbGraphBaseUrl: "https://graph.facebook.com"
+
+secrets:
+  secretArn: arn:aws:secretsmanager:eu-central-1:000000000000:secret:omran/staging/app
+
+components:
+  web-dashboard:
+    replicas: 1
+    hpa: { enabled: true, min: 1, max: 4, cpu: 70 }
+    ingress:
+      host: dashboard-staging.omran.example
+  api-gateway:
+    replicas: 1
+    ingress:
+      host: api-staging.omran.example
+  facebook-ingestor:
+    replicas: 1
+  ai-extractor:
+    replicas: 1
+    keda: { enabled: true, minReplicas: 1, maxReplicas: 10, lagThreshold: 500, topic: "omran.post.ingested.v1" }
+  enricher:
+    replicas: 1
+  workflow-orchestrator:
+    replicas: 2
+  catalog-publisher:
+    replicas: 1
+  sync-service:
+    replicas: 1
+
+cronJobs:
+  reconciliation: { enabled: true, schedule: "0 3 * * *" }
+  analytics-rollup: { enabled: true, schedule: "*/5 * * * *" }
+  raw-retention: { enabled: false }

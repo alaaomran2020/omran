@@ -1,0 +1,71 @@
+# Production overrides — multi-AZ, autoscaled, hardened.
+global:
+  environment: prod
+  imagePullPolicy: Always
+  kafkaBrokers: "b-1.omran-msk.xxxxxx.c1.kafka.eu-central-1.amazonaws.com:9098,b-2.omran-msk.xxxxxx.c1.kafka.eu-central-1.amazonaws.com:9098,b-3.omran-msk.xxxxxx.c1.kafka.eu-central-1.amazonaws.com:9098"
+  postgresUrl: "postgresql://omran:CHANGE_ME@omran-prod-rds.cluster-ro-xxxxxx.eu-central-1.rds.amazonaws.com:5432/omran"
+  redisUrl: "redis://omran-prod-redis.xxxxxx.ng.0001.euc1.cache.amazonaws.com:6379/0"
+  temporalAddress: "omran-prod.omran.tmprl.cloud:7233"
+  temporalNamespace: omran-prod
+  s3Endpoint: "https://s3.eu-central-1.amazonaws.com"
+  keycloakUrl: "https://auth.omran.example"
+  keycloakJwksUrl: "https://auth.omran.example/realms/omran/protocol/openid-connect/certs"
+  storeApiUrl: "https://omrantoys.store/wp-json"
+  fbGraphBaseUrl: "https://graph.facebook.com"
+
+secrets:
+  secretArn: arn:aws:secretsmanager:eu-central-1:000000000000:secret:omran/prod/app
+
+components:
+  web-dashboard:
+    replicas: 3
+    resources:
+      requests: { cpu: 200m, memory: 512Mi }
+      limits: { cpu: "2", memory: 2Gi }
+    hpa: { enabled: true, min: 3, max: 12, cpu: 70 }
+    pdb: { enabled: true, minAvailable: 2 }
+    ingress:
+      host: dashboard.omran.example
+      annotations:
+        nginx.ingress.kubernetes.io/auth-url: "https://auth.omran.example/realms/omran/protocol/openid-connect/auth"
+        nginx.ingress.kubernetes.io/auth-signin: "https://auth.omran.example/realms/omran/protocol/openid-connect/auth"
+  api-gateway:
+    replicas: 3
+    pdb: { enabled: true, minAvailable: 2 }
+    ingress:
+      host: api.omran.example
+  facebook-ingestor:
+    replicas: 3
+    pdb: { enabled: true, minAvailable: 2 }
+  ai-extractor:
+    replicas: 4
+    pdb: { enabled: true, minAvailable: 2 }
+    keda: { enabled: true, minReplicas: 4, maxReplicas: 30, lagThreshold: 500, topic: "omran.post.ingested.v1" }
+  enricher:
+    replicas: 4
+    pdb: { enabled: true, minAvailable: 2 }
+  workflow-orchestrator:
+    replicas: 5
+    pdb: { enabled: true, minAvailable: 3 }
+  catalog-publisher:
+    replicas: 3
+    pdb: { enabled: true, minAvailable: 2 }
+  sync-service:
+    replicas: 3
+    pdb: { enabled: true, minAvailable: 2 }
+  notification-service:
+    replicas: 2
+  analytics-service:
+    replicas: 2
+
+cronJobs:
+  reconciliation: { enabled: true, schedule: "0 */2 * * *" }
+  analytics-rollup: { enabled: true, schedule: "*/5 * * * *" }
+  raw-retention: { enabled: true, schedule: "0 4 * * *" }
+
+ingress:
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: 20m
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/enable-cors: "true"
+    nginx.ingress.kubernetes.io/limit-rps: "20"
